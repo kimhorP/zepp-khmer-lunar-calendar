@@ -1,0 +1,10 @@
+{
+  "name": "zepp-khmer-lunar-calendar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Khmer lunar calendar for Amazfit watches on Zepp OS.",
+  "scripts": {
+    "test": "node tests/lunar.test.mjs"
+  }
+}

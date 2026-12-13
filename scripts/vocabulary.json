@@ -1,0 +1,48 @@
+{
+  "weekdays": ["អា", "ច", "អ", "ព", "ព្រ", "សុ", "ស"],
+  "months": [
+    "មិគសិរ",
+    "បុស្ស",
+    "មាឃ",
+    "ផល្គុន",
+    "ចេត្រ",
+    "ពិសាខ",
+    "ជេស្ឋ",
+    "អាសាឍ",
+    "ស្រាពណ៍",
+    "ភទ្របទ",
+    "អស្សុជ",
+    "កត្តិក",
+    "បឋមាសាឍ",
+    "ទុតិយាសាឍ"
+  ],
+  "status": { "waxing": "កើត", "waning": "រោច" },
+  "monthPrefix": "ខែ",
+  "labels": {
+    "list_title": "ព្រឹត្តិការណ៍ប្រចាំខែ",
+    "empty": "គ្មានព្រឹត្តិការណ៍ក្នុងខែនេះ",
+    "no_event": "គ្មានព្រឹត្តិការណ៍",
+    "count": "មានព្រឹត្តិការណ៍ {n} ក្នុងខែនេះ"
+  },
+  "events": {
+    "ev_new_year": { "text": "បុណ្យចូលឆ្នាំសកល", "type": "holiday" },
+    "ev_victory": { "text": "ទិវាជ័យជម្នះលើរបបប្រល័យពូជសាសន៍", "type": "holiday" },
+    "ev_women": { "text": "ទិវានារីអន្តរជាតិ", "type": "holiday" },
+    "ev_kny": { "text": "បុណ្យចូលឆ្នាំខ្មែរ", "type": "holiday" },
+    "ev_labour": { "text": "ទិវាពលកម្មអន្តរជាតិ", "type": "holiday" },
+    "ev_visak": { "text": "វិសាខបូជា", "type": "holiday" },
+    "ev_plough": { "text": "ព្រះរាជពិធីច្រត់ព្រះនង្គ័ល", "type": "holiday" },
+    "ev_king": { "text": "ព្រះរាជពិធីចម្រើនព្រះជន្ម ព្រះមហាក្សត្រ", "type": "holiday" },
+    "ev_queen": { "text": "ព្រះរាជពិធីចម្រើនព្រះជន្ម ព្រះមហាក្សត្រី", "type": "holiday" },
+    "ev_constitution": { "text": "ទិវារដ្ឋធម្មនុញ្ញ", "type": "holiday" },
+    "ev_king_father": { "text": "ទិវាគោរពព្រះវិញ្ញាណក្ខន្ធ ព្រះបរមរតនកោដ្ឋ", "type": "holiday" },
+    "ev_coronation": { "text": "ព្រះរាជពិធីគ្រងរាជ្យ", "type": "holiday" },
+    "ev_independence": { "text": "បុណ្យឯករាជ្យជាតិ", "type": "holiday" },
+    "ev_peace": { "text": "ទិវាសន្តិភាពនៅកម្ពុជា", "type": "holiday" },
+    "ev_pchum_ben": { "text": "ព្រះរាជពិធីបុណ្យភ្ជុំបិណ្ឌ", "type": "holiday" },
+    "ev_water": { "text": "ព្រះរាជពិធីបុណ្យអុំទូក", "type": "holiday" },
+    "ev_meak": { "text": "មាឃបូជា", "type": "observance" },
+    "ev_lent_start": { "text": "ចូលព្រះវស្សា", "type": "observance" },
+    "ev_lent_end": { "text": "ចេញព្រះវស្សា", "type": "observance" }
+  }
+}

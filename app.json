@@ -7,7 +7,7 @@
     "version": { "code": 1, "name": "0.1.0" },
     "icon": "icon.png",
     "vender": "zepp",
-    "description": "Khmer lunar calendar with public holidays and fixed observances."
+    "description": "Unofficial Khmer lunar calendar with public holidays and fixed observances."
   },
   "runtime": {
     "apiVersion": { "minVersion": "3.0", "compatible": "3.0", "target": "3.0" }

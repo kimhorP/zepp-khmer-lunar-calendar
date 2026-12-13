@@ -2,7 +2,7 @@
   <img src="public/logo.svg" alt="Khmer Calendar" width="112">
   <h1>Khmer Calendar</h1>
   <p><strong>The Khmer lunar month, on your wrist.</strong></p>
-  <p>A two-screen Khmer lunar calendar for the Amazfit Bip 6. Every day carries its Khmer lunar label, with public holidays, fixed observances, and precept days at a glance.</p>
+  <p>An unofficial two-screen Khmer lunar calendar for the Amazfit Bip 6. Every day carries its Khmer lunar label, with public holidays, fixed observances, and precept days at a glance.</p>
   <p>
     <img src="https://img.shields.io/badge/Zepp%20OS-3.0%2B-201A18?style=flat-square" alt="Zepp OS 3.0+">
     <img src="https://img.shields.io/badge/target-Bip%206-07100C?style=flat-square" alt="Target: Amazfit Bip 6">
@@ -145,5 +145,9 @@ v1 built and packaged. The app has not been installed on a physical watch yet. T
 - `@itc-smis/chhankitek`, MIT, copyright Nop Phearum. Lunar conversion.
 - `khmer-chhankitek-calendar`, MIT, copyright Choch Kimhour. Validation reference, holiday names, and dates.
 - Suwannaphum, SIL Open Font License.
+
+## Disclaimer
+
+Khmer Calendar is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Zepp Health, Amazfit, or any of their subsidiaries. Zepp, Amazfit, and related marks are trademarks of their respective owners.
 
 Built with Zepp OS and the Zeus CLI.

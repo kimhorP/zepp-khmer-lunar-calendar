@@ -1,45 +1,33 @@
 import * as hmUI from '@zos/ui'
 import { px } from '@zos/utils'
-import { exit, push, replace } from '@zos/router'
+import { exit, push } from '@zos/router'
 import {
   dayOfWeekOf,
   daysInGregorianMonth,
   gregorianOf,
   jdnOf
 } from '../../utils/khmer/gregorian.js'
-import {
-  lunarForJdn,
-  lunarLabelKey,
-  todayJdn
-} from '../../utils/khmer/lunar.js'
-import {
-  eventsFor,
-  HOLIDAY,
-  OBSERVANCE
-} from '../../utils/khmer/events.js'
+import { lunarForJdn, lunarLabelKey, todayJdn } from '../../utils/khmer/lunar.js'
+import { eventsFor, HOLIDAY, OBSERVANCE } from '../../utils/khmer/events.js'
 import {
   ARROWS,
   COLORS,
   GRID,
-  STRIP,
+  SCREEN,
   TODAY,
+  WEEKDAYS,
   cellHeight,
   cellX,
   cellY
 } from '../../utils/khmer/layout.js'
-import { monthTitle, shortDate } from '../../utils/khmer/format.js'
-import {
-  circle,
-  fill,
-  image,
-  imageSize,
-  setColor,
-  setImage,
-  setText,
-  setVisible,
-  tap,
-  text
-} from '../../utils/khmer/ui.js'
+import { monthTitle } from '../../utils/khmer/format.js'
+import { assetPath, imageSize } from '../../utils/khmer/ui.js'
+
+const TITLE_Y = 8
+const TITLE_SIZE = 24
+const NUM_SIZE = 22
+const LABEL_OFFSET = { 5: 36, 6: 30 }
+const DOT_RADIUS = 3
 
 function readParams(params) {
   let p = params
@@ -63,22 +51,11 @@ function globalData() {
   }
 }
 
-function dayColor(cell, selected) {
+function dayColor(cell) {
   const type = cell.event && cell.event.type
-  if (selected) {
-    if (type === HOLIDAY) return COLORS.redDeep
-    if (type === OBSERVANCE) return COLORS.blueDeep
-    return COLORS.dark
-  }
   if (type === HOLIDAY) return COLORS.red
   if (type === OBSERVANCE) return COLORS.blue
   return COLORS.ink
-}
-
-function selectedIndex(state) {
-  const selected = gregorianOf(state.selectedJdn)
-  const index = state.leading + selected.day - 1
-  return { col: index % 7, row: Math.floor(index / 7) }
 }
 
 function buildState(jdn) {
@@ -102,14 +79,10 @@ function buildState(jdn) {
     })
   }
 
-  const monthEnd = jdnOf(g.year, g.month, days)
-  const selectedJdn = jdn >= firstJdn && jdn <= monthEnd
-    ? jdn
-    : jdnOf(g.year, g.month, Math.min(g.day, days))
   const today = gregorianOf(todayJdn())
 
   return {
-    selectedJdn: selectedJdn,
+    anchorJdn: jdn,
     year: g.year,
     month: g.month,
     leading: leading,
@@ -120,11 +93,27 @@ function buildState(jdn) {
   }
 }
 
+function measureText(value, size) {
+  try {
+    const result = hmUI.getTextLayout(value, {
+      text_size: Math.round(px(size)),
+      text_width: 0,
+      wrapped: 0
+    })
+    if (result && result.width) return result.width
+  } catch (e) {}
+  return Math.round(px(size) * 0.6 * value.length)
+}
+
+function numberWidth(value) {
+  const size = px(NUM_SIZE)
+  return Math.round(size * (value.length === 1 ? 0.58 : 1.16))
+}
+
 Page({
   // Do not pre-declare page data fields here. The framework wraps Page() in a
   // Proxy whose reads check this definition before the instance, so a field
-  // declared as null (model, cellTexts, ...) shadows every later assignment
-  // and reads back as null in build().
+  // declared as null shadows every later assignment and reads back as null.
   onInit(params) {
     try {
       const p = readParams(params)
@@ -134,9 +123,6 @@ Page({
       if (!jdn) jdn = todayJdn()
       if (gd) gd.cursorJdn = jdn
       this.pageModel = buildState(jdn)
-      this.cellTexts = {}
-      this.cellLabels = {}
-      this.cellDots = {}
       this._down = null
     } catch (e) {
       this._error = e
@@ -152,9 +138,6 @@ Page({
         let jdn = gd && gd.cursorJdn
         if (!jdn) jdn = todayJdn()
         this.pageModel = buildState(jdn)
-        this.cellTexts = {}
-        this.cellLabels = {}
-        this.cellDots = {}
         this._down = null
         if (gd) gd.cursorJdn = jdn
       } catch (e) {
@@ -167,9 +150,9 @@ Page({
       return
     }
     try {
-      this.buildScreen()
+      this.buildCanvas()
     } catch (e) {
-      this.showBuildError(e, this._stage)
+      this.showBuildError(e, 'canvas')
     }
   },
 
@@ -178,12 +161,12 @@ Page({
     const stack = String((e && e.stack) || '').slice(0, 200)
     console.log('[khmer] build error', stage, msg, stack)
     hmUI.createWidget(hmUI.widget.FILL_RECT, {
-      x: 0, y: 0, w: 390, h: 450, color: 0x07100c
+      x: 0, y: 0, w: px(SCREEN.w), h: px(SCREEN.h), color: 0x07100c
     })
     hmUI.createWidget(hmUI.widget.TEXT, {
-      x: 8, y: 108, w: 374, h: 300,
+      x: px(8), y: px(108), w: px(374), h: px(300),
       text: 'ERROR at ' + stage + '\n' + msg + '\n' + stack,
-      text_size: 11,
+      text_size: px(16),
       color: 0xffcccc,
       align_h: hmUI.align.LEFT,
       align_v: hmUI.align.TOP,
@@ -191,289 +174,221 @@ Page({
     })
   },
 
-  buildScreen() {
-    this._stage = 'rect'
+  buildCanvas() {
+    hmUI.setStatusBarVisible(false)
+
+    this.canvas = hmUI.createWidget(hmUI.widget.CANVAS, {
+      x: 0,
+      y: 0,
+      w: px(SCREEN.w),
+      h: px(SCREEN.h)
+    })
+    if (!this.canvas) throw new Error('canvas create failed')
+
+    this._todayWidth = measureText('TODAY', 12)
+
+    this.canvas.addEventListener(hmUI.event.CLICK_DOWN, (info) => {
+      this._down = { x: info.x, y: info.y }
+    })
+    this.canvas.addEventListener(hmUI.event.MOVE, () => {})
+    this.canvas.addEventListener(hmUI.event.CLICK_UP, (info) => {
+      this.handleUp(info)
+    })
+
+    this.draw()
+  },
+
+  draw() {
+    const canvas = this.canvas
+    canvas.clear({
+      x: 0,
+      y: 0,
+      w: px(SCREEN.w),
+      h: px(SCREEN.h)
+    })
+
+    canvas.drawImage({
+      x: 0,
+      y: 0,
+      w: px(SCREEN.w),
+      h: px(SCREEN.h),
+      image: assetPath('bg'),
+      alpha: 255
+    })
+
+    this.drawHeader()
+    this.drawGrid()
+  },
+
+  drawHeader() {
+    const canvas = this.canvas
+    const state = this.pageModel
+    const title = monthTitle(state.year, state.month)
+    const titleWidth = measureText(title, TITLE_SIZE)
+
+    canvas.drawText({
+      x: Math.round((px(SCREEN.w) - titleWidth) / 2),
+      y: Math.round(px(TITLE_Y)),
+      text: title,
+      text_size: Math.round(px(TITLE_SIZE)),
+      color: COLORS.ink
+    })
+
+    this.drawArrow('arrow_up', ARROWS.x - 3, ARROWS.topY)
+    this.drawArrow('arrow_down', ARROWS.x - 3, ARROWS.bottomY)
+
+    if (!state.isCurrent) {
+      const m = imageSize('today_bg')
+      canvas.drawImage({
+        x: Math.round(px(TODAY.x)),
+        y: Math.round(px(TODAY.y)),
+        w: Math.round(px(m.w)),
+        h: Math.round(px(m.h)),
+        image: assetPath('today_bg'),
+        alpha: 255
+      })
+      canvas.drawText({
+        x: Math.round(px(TODAY.x) + (px(TODAY.w) - this._todayWidth) / 2),
+        y: Math.round(px(TODAY.y + 5)),
+        text: 'TODAY',
+        text_size: Math.round(px(12)),
+        color: COLORS.gold
+      })
+    }
+  },
+
+  drawArrow(key, x, y) {
+    this.canvas.drawImage({
+      x: Math.round(px(x)),
+      y: Math.round(px(y)),
+      w: Math.round(px(18)),
+      h: Math.round(px(12)),
+      image: assetPath(key),
+      alpha: 255
+    })
+  },
+
+  drawGrid() {
+    const canvas = this.canvas
     const state = this.pageModel
     const rows = state.rows
     const h = cellHeight(rows)
-    const sel = selectedIndex(state)
-    const selX = cellX(sel.col)
-    const selY = cellY(sel.row, rows)
+    const wm = imageSize('weekdays')
 
-    hmUI.createWidget(hmUI.widget.FILL_RECT, {
-      x: 0, y: 0, w: 390, h: 450, color: 0x07100c
-    })
-    this._stage = 'bg'
-    image('bg', 0, 0)
-
-    this._stage = 'title'
-    text(
-      monthTitle(state.year, state.month),
-      0,
-      14,
-      390,
-      24,
-      13,
-      COLORS.ink,
-      { charSpace: 2 }
-    )
-
-    this._stage = 'arrows'
-    image('arrow_up', ARROWS.x, ARROWS.topY)
-    image('arrow_down', ARROWS.x, ARROWS.bottomY)
-    tap(ARROWS.tapX, ARROWS.tapY, ARROWS.tapW, ARROWS.tapH, {
-      clickUp: (info) => {
-        if (info.y < px(ARROWS.splitY)) this.changeMonth(1)
-        else this.changeMonth(-1)
-      }
+    canvas.drawImage({
+      x: Math.round(px(GRID.left)),
+      y: Math.round(px(WEEKDAYS.y)),
+      w: Math.round(px(wm.w)),
+      h: Math.round(px(wm.h)),
+      image: assetPath('weekdays'),
+      alpha: 255
     })
 
-    this._stage = 'titleTap'
-    tap(115, 8, 160, 36, {
-      clickUp: () => this.openEvents()
-    })
-
-    this._stage = 'today'
-    if (!state.isCurrent) {
-      image('today_bg', TODAY.x, TODAY.y)
-      text('TODAY', TODAY.x, TODAY.y, TODAY.w, TODAY.h, 8, COLORS.gold, {
-        charSpace: 1
-      })
-      tap(TODAY.x - 3, TODAY.y - 4, TODAY.w + 6, TODAY.h + 8, {
-        clickUp: () => this.goToday()
-      })
-    }
-
-    this._stage = 'weekdays'
-    const colW = GRID.width / 7
-    for (let i = 0; i < 7; i++) {
-      const key = 'wd' + i
-      const m = imageSize(key)
-      image(key, GRID.left + i * colW + (colW - m.w) / 2, 59)
-    }
-
-    this._stage = 'selFill'
-    this.selFill = image(rows === 6 ? 'cell_sel6' : 'cell_sel5', selX, selY)
-
-
-    this._stage = 'cells'
-    for (let ci = 0; ci < state.cells.length; ci++) {
-      const cell = state.cells[ci]
-      const index = state.leading + ci
+    for (let slot = 0; slot < state.cells.length; slot++) {
+      const cell = state.cells[slot]
+      const index = state.leading + slot
       const col = index % 7
       const row = Math.floor(index / 7)
       const x = cellX(col)
       const y = cellY(row, rows)
+      const value = String(cell.day)
+      const width = numberWidth(value)
 
-      this.cellTexts[cell.day] = text(
-        String(cell.day),
-        x,
-        y + (rows === 6 ? 1 : 4),
-        GRID.cellW,
-        12,
-        10,
-        dayColor(cell, cell.jdn === state.selectedJdn)
-      )
+      canvas.drawText({
+        x: Math.round(px(x) + (px(GRID.cellW) - width) / 2),
+        y: Math.round(px(y + (rows === 6 ? 2 : 5))),
+        text: value,
+        text_size: Math.round(px(NUM_SIZE)),
+        color: dayColor(cell)
+      })
 
       const key = lunarLabelKey(cell.lunar)
       const m = imageSize(key)
-      const labelX = x + (GRID.cellW - m.w) / 2
-      const labelY = y + (rows === 6 ? 14 : 18)
-      const label = image(key, labelX, labelY)
-      this.cellLabels[cell.day] = label
+
+      canvas.drawImage({
+        x: Math.round(px(x + (GRID.cellW - m.w) / 2)),
+        y: Math.round(px(y + LABEL_OFFSET[rows])),
+        w: Math.round(px(m.w)),
+        h: Math.round(px(m.h)),
+        image: assetPath(key),
+        alpha: 255
+      })
 
       if (cell.precept) {
-        this.cellDots[cell.day] = circle(
-          x + GRID.cellW / 2,
-          y + h - 6,
-          2,
-          cell.jdn === state.selectedJdn
-            ? COLORS.dotGreenDark
-            : COLORS.dotGreen
-        )
-      }
-
-      if (cell.jdn === state.selectedJdn) {
-        setVisible(label, false)
+        canvas.drawCircle({
+          center_x: Math.round(px(x + GRID.cellW / 2)),
+          center_y: Math.round(px(y + h - 6)),
+          radius: Math.round(px(DOT_RADIUS)),
+          color: COLORS.dotGreen
+        })
       }
     }
-
-    this._stage = 'selLabel'
-    const selectedCell = state.cells[gregorianOf(state.selectedJdn).day - 1]
-    const selKey = lunarLabelKey(selectedCell.lunar) + 's'
-    const selM = imageSize(selKey)
-    this.selLabel = image(
-      selKey,
-      selX + (GRID.cellW - selM.w) / 2,
-      selY + (rows === 6 ? 14 : 18)
-    )
-
-    this._stage = 'cellTaps'
-    for (let ci = 0; ci < state.cells.length; ci++) {
-      const cell = state.cells[ci]
-      const index = state.leading + ci
-      const col = index % 7
-      const row = Math.floor(index / 7)
-      const x = cellX(col)
-      const y = cellY(row, rows)
-      tap(x, y, GRID.cellW, h, {
-        clickDown: (info) => {
-          this._down = { x: info.x, y: info.y }
-        },
-        move: () => {},
-        clickUp: (info) => {
-          const down = this._down || { x: info.x, y: info.y }
-          const dx = info.x - down.x
-          const dy = info.y - down.y
-          if (Math.abs(dx) > 30 || Math.abs(dy) > 30) {
-            if (Math.abs(dx) > Math.abs(dy)) {
-              if (dx < 0) this.openEvents()
-              else exit()
-            } else if (dy < 0) {
-              this.changeMonth(1)
-            } else {
-              this.changeMonth(-1)
-            }
-          } else {
-            this.selectDay(cell.jdn)
-          }
-        }
-      })
-    }
-
-    this._stage = 'strip'
-    image('strip_bg', STRIP.left, STRIP.top)
-    this.stripDate = text(
-      ' ',
-      STRIP.textX,
-      STRIP.top + 8,
-      52,
-      16,
-      10,
-      COLORS.gold,
-      { alignH: hmUI.align.LEFT }
-    )
-    fill(86, STRIP.top + 12, 1, 12, COLORS.divider)
-    const n0 = imageSize('sn01')
-    this.stripNum = image('sn01', STRIP.numberX, STRIP.baselineY - n0.b)
-    const s0 = imageSize('st_w')
-    this.stripStatus = image(
-      'st_w',
-      STRIP.numberX + n0.w + 3,
-      STRIP.baselineY - s0.b
-    )
-    const m0 = imageSize('mon0')
-    this.stripMonth = image(
-      'mon0',
-      STRIP.numberX + n0.w + 3 + s0.w + 3,
-      STRIP.baselineY - m0.b
-    )
-    this.stripEvent = image('ev_new_year', STRIP.eventX, STRIP.eventY)
-    this.stripNoEvent = image('no_event', STRIP.eventX, STRIP.eventY)
-    setVisible(this.stripNoEvent, false)
-
-    this._stage = 'stripUpdate'
-    this.updateStrip(state.selectedJdn)
   },
 
-  selectDay(jdn) {
+  inRect(x, y, rx, ry, rw, rh) {
+    return x >= px(rx) && x <= px(rx + rw) && y >= px(ry) && y <= px(ry + rh)
+  },
+
+  handleUp(info) {
+    const down = this._down || { x: info.x, y: info.y }
+    this._down = null
+    const dx = info.x - down.x
+    const dy = info.y - down.y
+
+    if (Math.abs(dx) > px(30) || Math.abs(dy) > px(30)) {
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) this.openEvents(this.pageModel.anchorJdn)
+        else exit()
+      } else if (dy < 0) {
+        this.changeMonth(1)
+      } else {
+        this.changeMonth(-1)
+      }
+      return
+    }
+
+    if (this.inRect(info.x, info.y, ARROWS.tapX, ARROWS.tapY, ARROWS.tapW, ARROWS.tapH)) {
+      if (info.y < px(ARROWS.splitY)) this.changeMonth(1)
+      else this.changeMonth(-1)
+      return
+    }
+
+    if (
+      !this.pageModel.isCurrent &&
+      this.inRect(info.x, info.y, TODAY.x, TODAY.y, TODAY.w, TODAY.h)
+    ) {
+      this.goToday()
+      return
+    }
+
+    if (this.inRect(info.x, info.y, 110, 8, 170, 34)) {
+      this.openEvents(this.pageModel.anchorJdn)
+      return
+    }
+
+    this.openCellAt(info.x, info.y)
+  },
+
+  openCellAt(x, y) {
     const state = this.pageModel
-    if (jdn === state.selectedJdn) return
+    const rows = state.rows
+    const col = Math.floor((x - px(GRID.left)) / px(GRID.cellW + GRID.gap))
+    const row = Math.floor((y - px(GRID.top)) / px(cellHeight(rows) + GRID.gap))
+    if (col < 0 || col > 6 || row < 0 || row > 5) return
+    const slot = row * 7 + col - state.leading
+    if (slot < 0 || slot >= state.cells.length) return
+    this.openEvents(state.cells[slot].jdn)
+  },
 
-    const oldG = gregorianOf(state.selectedJdn)
-    const newG = gregorianOf(jdn)
-    const oldCell = state.cells[oldG.day - 1]
-    const newCell = state.cells[newG.day - 1]
-
-    setVisible(this.cellLabels[oldG.day], true)
-    setColor(this.cellTexts[oldG.day], dayColor(oldCell, false))
-    if (this.cellDots[oldG.day]) {
-      setColor(this.cellDots[oldG.day], COLORS.dotGreen)
-    }
-
-    setVisible(this.cellLabels[newG.day], false)
-    setColor(this.cellTexts[newG.day], dayColor(newCell, true))
-    if (this.cellDots[newG.day]) {
-      setColor(this.cellDots[newG.day], COLORS.dotGreenDark)
-    }
-
-    const index = state.leading + newG.day - 1
-    const col = index % 7
-    const row = Math.floor(index / 7)
-    const x = cellX(col)
-    const y = cellY(row, state.rows)
-    this.selFill.setProperty(hmUI.prop.X, Math.round(px(x)))
-    this.selFill.setProperty(hmUI.prop.Y, Math.round(px(y)))
-
-    const key = lunarLabelKey(newCell.lunar) + 's'
-    const m = imageSize(key)
-    setImage(
-      this.selLabel,
-      key,
-      x + (GRID.cellW - m.w) / 2,
-      y + (state.rows === 6 ? 14 : 18)
-    )
-
-    state.selectedJdn = jdn
+  applyMonth(jdn) {
+    this.pageModel = buildState(jdn)
     const gd = globalData()
     if (gd) gd.cursorJdn = jdn
-    this.updateStrip(jdn)
-  },
-
-  updateStrip(jdn) {
-    const lunar = lunarForJdn(jdn)
-    const events = eventsFor(jdn, lunar)
-    const event = events.length ? events[0] : null
-    const type = event && event.type
-
-    setText(this.stripDate, shortDate(jdn))
-    setColor(
-      this.stripDate,
-      type === HOLIDAY
-        ? COLORS.red
-        : type === OBSERVANCE
-          ? COLORS.blue
-          : COLORS.gold
-    )
-
-    const numKey = 'sn' + (lunar.count < 10 ? '0' + lunar.count : lunar.count)
-    const statusKey = lunar.waning ? 'st_n' : 'st_w'
-    const monthKey = 'mon' + lunar.month
-    const nm = imageSize(numKey)
-    const sm = imageSize(statusKey)
-    const mm = imageSize(monthKey)
-
-    setImage(this.stripNum, numKey, STRIP.numberX, STRIP.baselineY - nm.b)
-    const statusX = STRIP.numberX + nm.w + 3
-    setImage(this.stripStatus, statusKey, statusX, STRIP.baselineY - sm.b)
-    setImage(
-      this.stripMonth,
-      monthKey,
-      statusX + sm.w + 3,
-      STRIP.baselineY - mm.b
-    )
-
-    if (event) {
-      const em = imageSize(event.id)
-      const maxW = STRIP.width - 20
-      const scale = em.w > maxW ? maxW / em.w : 1
-      setImage(this.stripEvent, event.id, STRIP.eventX, STRIP.eventY, scale, true)
-      setVisible(this.stripNoEvent, false)
-    } else {
-      setVisible(this.stripEvent, false)
-      setImage(
-        this.stripNoEvent,
-        'no_event',
-        STRIP.eventX,
-        STRIP.eventY,
-        1,
-        true
-      )
-    }
+    this.draw()
   },
 
   changeMonth(delta) {
-    const g = gregorianOf(this.pageModel.selectedJdn)
+    const g = gregorianOf(this.pageModel.anchorJdn)
     let year = g.year
     let month = g.month + delta
     if (month < 1) {
@@ -484,24 +399,18 @@ Page({
       year += 1
     }
     const day = Math.min(g.day, daysInGregorianMonth(year, month))
-    const jdn = jdnOf(year, month, day)
-    const gd = globalData()
-    if (gd) gd.cursorJdn = jdn
-    replace({ url: 'page/month/index.page', params: { jdn: jdn } })
+    this.applyMonth(jdnOf(year, month, day))
   },
 
   goToday() {
-    const jdn = todayJdn()
-    const gd = globalData()
-    if (gd) gd.cursorJdn = jdn
-    replace({ url: 'page/month/index.page', params: { jdn: jdn } })
+    this.applyMonth(todayJdn())
   },
 
-  openEvents() {
-    const jdn = this.pageModel.selectedJdn
+  openEvents(jdn) {
+    const target = jdn || this.pageModel.anchorJdn
     const gd = globalData()
-    if (gd) gd.cursorJdn = jdn
-    push({ url: 'page/events/index.page', params: { jdn: jdn } })
+    if (gd) gd.cursorJdn = target
+    push({ url: 'page/events/index.page', params: { jdn: target } })
   },
 
   onDestroy() {}

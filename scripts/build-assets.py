@@ -27,13 +27,8 @@ SCREEN_H = 450
 MARGIN = 21
 GRID_W = 348
 GRID_GAP = 1.6
-CELL_W = 48
-CELL_H5 = 55
-CELL_H6 = 45
-STRIP_W = 348
-STRIP_H = 68
 ROW_W = 348
-ROW_H = 58
+ROW_H = 62
 
 INK = (242, 233, 216, 255)
 MUTED = (145, 164, 152, 255)
@@ -163,6 +158,41 @@ def make_arrow(key: str, up: bool):
     save(out, key, w, h)
 
 
+def make_dot(size=5):
+    n = size * SS
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    draw.ellipse([0, 0, n - 1, n - 1], fill=(78, 155, 118, 255))
+    out = im.resize((size, size), Image.LANCZOS)
+    save(out, "dot", size, size)
+
+
+def make_weekdays():
+    size = 13.0
+    font = ImageFont.truetype(
+        str(FONT_R), round(size * SS), layout_engine=ImageFont.Layout.RAQM
+    )
+    ascent, descent = font.getmetrics()
+    height = ascent + descent + 2 * SS
+    canvas = Image.new("RGBA", (GRID_W * SS, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    col_w = GRID_W / 7
+    for i, text in enumerate(VOCAB["weekdays"]):
+        cx = (i + 0.5) * col_w
+        draw.text((cx * SS, SS + ascent), text, font=font, fill=MUTED, anchor="ms")
+
+    bbox = canvas.getbbox()
+    if not bbox:
+        raise ValueError("empty weekday strip")
+    top = max(0, bbox[1] - SS)
+    bottom = min(canvas.height, bbox[3] + SS)
+    out = canvas.crop((0, top, canvas.width, bottom))
+    out_w = GRID_W
+    out_h = max(1, round(out.height / SS))
+    out = out.resize((out_w, out_h), Image.LANCZOS)
+    save(out, "weekdays", out_w, out_h)
+
+
 def make_icon():
     im = Image.open(ROOT / "icon.png").convert("RGB")
     if im.size != (240, 240):
@@ -171,35 +201,22 @@ def make_icon():
 
 
 def build_text():
-    for i, text in enumerate(VOCAB["weekdays"]):
-        text_image(f"wd{i}", text, 8.0, MUTED)
-
     for n in range(1, 16):
         num = khmer_num(n)
         key = f"{n:02d}"
-        text_image(f"ld_w{key}", num + VOCAB["status"]["waxing"], 8.3, GOLD)
-        text_image(f"ld_n{key}", num + VOCAB["status"]["waning"], 8.3, GREEN)
-        text_image(f"ld_w{key}s", num + VOCAB["status"]["waxing"], 8.3, DARK)
-        text_image(f"ld_n{key}s", num + VOCAB["status"]["waning"], 8.3, DARK)
-        text_image(f"sn{key}", num, 9.4, GOLD)
-
-    text_image("st_w", VOCAB["status"]["waxing"], 9.4, INK)
-    text_image("st_n", VOCAB["status"]["waning"], 9.4, INK)
-
-    for i, name in enumerate(VOCAB["months"]):
-        text_image(f"mon{i}", VOCAB["monthPrefix"] + name, 9.4, INK)
+        text_image(f"ld_w{key}", num + VOCAB["status"]["waxing"], 15.0, GOLD)
+        text_image(f"ld_n{key}", num + VOCAB["status"]["waning"], 15.0, GREEN)
 
     for event_id, event in VOCAB["events"].items():
         color = WHITE if event["type"] == "observance" else INK
-        text_image(event_id, event["text"], 9.0, color)
+        text_image(event_id, event["text"], 14.0, color)
 
-    text_image("list_title", VOCAB["labels"]["list_title"], 17.5, GOLD, FONT_B)
-    text_image("empty", VOCAB["labels"]["empty"], 9.6, INK)
-    text_image("no_event", VOCAB["labels"]["no_event"], 8.0, MUTED)
+    text_image("list_title", VOCAB["labels"]["list_title"], 26.0, GOLD, FONT_B)
+    text_image("empty", VOCAB["labels"]["empty"], 14.0, INK)
 
     for n in range(1, 10):
         text = VOCAB["labels"]["count"].replace("{n}", khmer_num(n))
-        text_image(f"count{n}", text, 8.6, MUTED)
+        text_image(f"count{n}", text, 12.0, MUTED)
 
 
 def main():
@@ -214,12 +231,11 @@ def main():
     make_moon()
     make_arrow("arrow_up", True)
     make_arrow("arrow_down", False)
+    make_dot()
+    make_weekdays()
     save(Image.new("RGBA", (4, 4), (0, 0, 0, 0)), "tap", 4, 4)
-    rounded_image("cell_sel5", CELL_W, CELL_H5, 8, GOLD)
-    rounded_image("cell_sel6", CELL_W, CELL_H6, 8, GOLD)
     rounded_image("row_bg", ROW_W, ROW_H, 8, (18, 38, 29, 160), (216, 179, 106, 31))
-    rounded_image("strip_bg", STRIP_W, STRIP_H, 9, (14, 32, 24, 189), (216, 179, 106, 56))
-    rounded_image("today_bg", 52, 18, 9, (14, 32, 24, 180), (216, 179, 106, 97))
+    rounded_image("today_bg", 64, 24, 12, (14, 32, 24, 180), (216, 179, 106, 97))
 
     build_text()
     make_icon()

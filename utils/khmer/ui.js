@@ -8,6 +8,23 @@ function D(value) {
   return Math.round(px(value))
 }
 
+/**
+ * Property writes are native bridge calls. Remember what each widget already
+ * has so month changes only touch what actually changed.
+ */
+const propState = new WeakMap()
+
+function setOnce(widget, key, name, value) {
+  let state = propState.get(widget)
+  if (!state) {
+    state = {}
+    propState.set(widget, state)
+  }
+  if (state[key] === value) return
+  state[key] = value
+  widget.setProperty(name, value)
+}
+
 export function assetPath(key) {
   return 'khmer/' + key + '.png'
 }
@@ -82,27 +99,34 @@ export function tap(x, y, w, h, handlers) {
 export function setImage(widget, key, x, y, scale, visible) {
   const m = MANIFEST[key]
   const s = scale || 1
-  widget.setProperty(hmUI.prop.SRC, assetPath(key))
-  widget.setProperty(hmUI.prop.X, D(x))
-  widget.setProperty(hmUI.prop.Y, D(y))
-  widget.setProperty(hmUI.prop.W, D(m.w * s))
-  widget.setProperty(hmUI.prop.H, D(m.h * s))
-  widget.setProperty(hmUI.prop.VISIBLE, visible !== false)
+  setOnce(widget, 'src', hmUI.prop.SRC, assetPath(key))
+  setOnce(widget, 'x', hmUI.prop.X, D(x))
+  setOnce(widget, 'y', hmUI.prop.Y, D(y))
+  setOnce(widget, 'w', hmUI.prop.W, D(m.w * s))
+  setOnce(widget, 'h', hmUI.prop.H, D(m.h * s))
+  setOnce(widget, 'visible', hmUI.prop.VISIBLE, visible !== false)
 }
 
 export function setPos(widget, x, y) {
-  widget.setProperty(hmUI.prop.X, D(x))
-  widget.setProperty(hmUI.prop.Y, D(y))
+  setOnce(widget, 'x', hmUI.prop.X, D(x))
+  setOnce(widget, 'y', hmUI.prop.Y, D(y))
+}
+
+export function setBox(widget, x, y, w, h) {
+  setOnce(widget, 'x', hmUI.prop.X, D(x))
+  setOnce(widget, 'y', hmUI.prop.Y, D(y))
+  setOnce(widget, 'w', hmUI.prop.W, D(w))
+  setOnce(widget, 'h', hmUI.prop.H, D(h))
 }
 
 export function setVisible(widget, visible) {
-  widget.setProperty(hmUI.prop.VISIBLE, !!visible)
+  setOnce(widget, 'visible', hmUI.prop.VISIBLE, !!visible)
 }
 
 export function setColor(widget, color) {
-  widget.setProperty(hmUI.prop.COLOR, color)
+  setOnce(widget, 'color', hmUI.prop.COLOR, color)
 }
 
 export function setText(widget, value) {
-  widget.setProperty(hmUI.prop.TEXT, value)
+  setOnce(widget, 'text', hmUI.prop.TEXT, value)
 }

@@ -20,15 +20,17 @@ export const COLORS = {
 
 export const GRID = {
   left: 21,
-  top: 75,
+  top: 66,
   width: 348,
-  height: 280,
+  height: 374,
   gap: 1.6,
   cellW: 48.17
 }
 
+export const WEEKDAYS = { y: 47 }
+
 export function cellHeight(rows) {
-  return rows === 6 ? 45 : 55
+  return rows === 6 ? 62 : 75
 }
 
 export function cellX(col) {
@@ -39,52 +41,40 @@ export function cellY(row, rows) {
   return GRID.top + row * (cellHeight(rows) + GRID.gap)
 }
 
-export const STRIP = {
-  left: 21,
-  top: 361,
-  width: 348,
-  height: 68,
-  textX: 31,
-  baselineY: 383,
-  numberX: 92,
-  eventX: 31,
-  eventY: 391
-}
-
 export const ROW = {
   left: 21,
   width: 348,
-  height: 58,
+  height: 62,
   gap: 6,
   top: 84,
   dateX: 33,
-  dividerX: 92,
-  nameX: 102,
+  dividerX: 100,
+  nameX: 110,
   chevronX: 351
 }
 
 export const LIST = {
-  titleY: 18,
-  subY: 46,
+  titleY: 12,
+  subY: 48,
   backX: 10,
-  backY: 18,
+  backY: 10,
   chevronX: 351
 }
 
 export const TODAY = {
   x: 21,
-  y: 38,
-  w: 52,
-  h: 18
+  y: 14,
+  w: 64,
+  h: 24
 }
 
 export const ARROWS = {
   x: 351,
-  topY: 32,
-  bottomY: 41,
+  topY: 20,
+  bottomY: 32,
   tapX: 341,
   tapW: 42,
-  tapY: 26,
-  tapH: 46,
-  splitY: 41
+  tapY: 14,
+  tapH: 44,
+  splitY: 32
 }

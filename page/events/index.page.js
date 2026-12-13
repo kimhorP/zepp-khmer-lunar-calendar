@@ -87,6 +87,7 @@ Page({
     const state = this.pageModel
     const events = state.events
 
+    hmUI.setStatusBarVisible(false)
     image('bg', 0, 0)
 
     const tm = imageSize('list_title')
@@ -96,13 +97,13 @@ Page({
       0,
       LIST.subY,
       SCREEN.w,
+      20,
       14,
-      9,
       COLORS.muted,
       { charSpace: 1 }
     )
 
-    text('‹', LIST.backX, LIST.backY, 24, 28, 18, COLORS.gold, {
+    text('‹', LIST.backX, LIST.backY, 30, 36, 26, COLORS.gold, {
       alignH: hmUI.align.CENTER_H
     })
     tap(2, 8, 44, 44, {
@@ -127,8 +128,8 @@ Page({
         0,
         214,
         SCREEN.w,
+        20,
         14,
-        8,
         COLORS.muted,
         { charSpace: 1 }
       )
@@ -143,13 +144,17 @@ Page({
 
       image('row_bg', ROW.left, rowY)
 
+      if (state.jdn >= event.start && state.jdn <= event.end) {
+        fill(ROW.left + 1, rowY + 8, 3, ROW.height - 16, COLORS.gold)
+      }
+
       text(
         eventDate(event.start, event.end),
         ROW.dateX,
-        rowY + 20,
-        56,
-        18,
-        10,
+        rowY + 19,
+        66,
+        24,
+        16,
         event.type === HOLIDAY ? COLORS.red : COLORS.blue,
         { alignH: hmUI.align.LEFT }
       )
@@ -165,7 +170,7 @@ Page({
         h: nameH
       })
 
-      text('›', ROW.chevronX, rowY + 16, 18, 20, 14, COLORS.gold)
+      text('›', ROW.chevronX, rowY + 16, 22, 28, 20, COLORS.gold)
 
       tap(ROW.left, rowY, ROW.width, ROW.height, {
         clickUp: () => {

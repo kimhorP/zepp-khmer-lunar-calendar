@@ -31,9 +31,10 @@ Khmer Calendar puts the Gregorian month, the Khmer lunar label for every day, pu
 - **Month grid with a lunar label in every cell.** The Gregorian day sits above the Khmer lunar label.
 - **Public holidays in red, fixed observances in blue.** The colour sits on the Gregorian number.
 - **Precept days as green dots.** A day can be both an observance and a precept day.
-- **Selected day in gold.** The bottom strip shows the date, the Khmer lunar line, and that day's event, or a no-event line.
 - **Month events screen.** Every public holiday and fixed observance in the displayed month. Consecutive days of one festival merge into one row, so Pchum Ben is one entry.
-- **Swipe and tap.** Swipe up or down for months, left for events, right to exit. Tap a date to select it. The month title and chevrons are tap fallbacks when the OS takes a swipe.
+- **Tap a date for its month's events.** Any date cell opens the events screen for that month, and the row containing that date is marked in gold. There is no day selection state.
+- **Swipe and tap.** Swipe up or down for months, left for events, right to exit. The month title and chevrons are tap fallbacks when the OS takes a swipe.
+- **Full-screen layout.** The system status bar is hidden so the month header sits at the top of the screen.
 - **Pre-rendered Khmer.** Every Khmer string is rendered with Suwannaphum at build time and shipped as a PNG, because Zepp OS cannot shape Khmer on the watch.
 - **Offline and local.** The watch app makes no network requests. The calendar and its labels are bundled with the app.
 
@@ -47,12 +48,12 @@ Khmer Calendar puts the Gregorian month, the Khmer lunar label for every day, pu
 
 ## How it works
 
-1. The app opens on today's month with today selected.
+1. The app opens on today's month.
 2. The Chhankitek conversion turns each Gregorian date in the month into a Khmer lunar date.
 3. The build script pre-renders every Khmer string with Suwannaphum and ships the PNGs with the app.
 4. The month page places the Gregorian number and the lunar label in each cell, then marks holidays, observances, and precept days.
-5. Swipe up or down to change months. Swipe left for the month events.
-6. Tap a date to update the bottom strip. In the events screen, tap a row to return to that date.
+5. Swipe up or down to change months in place. Swipe left for the month events.
+6. Tap any date cell to open the events for that month. In the events screen, tap a row to return to that date.
 
 ```mermaid
 flowchart LR
@@ -90,7 +91,7 @@ zeus build      # installer package in dist/
 zeus prune --ip # pruned package
 ```
 
-The asset build must run before `zeus build`; it writes the 139 Khmer PNGs and the app icon. `zeus dev` needs the Zepp OS Simulator, a separate desktop app. `zeus preview` installs on a real watch in Developer Mode and needs a real app ID and vender; the repository uses placeholders for local builds.
+The asset build must run before `zeus build`; it writes the 69 Khmer PNGs and the app icon. `zeus dev` needs the Zepp OS Simulator, a separate desktop app. `zeus preview` installs on a real watch in Developer Mode and needs a real app ID and vender; the repository uses placeholders for local builds.
 
 ## Stack
 
@@ -107,28 +108,28 @@ The asset build must run before `zeus build`; it writes the 139 Khmer PNGs and t
 ```text
 app.js                  app entry, opens on today
 app.json                pages, targets, placeholder app ID
-page/month/             month grid, selected strip, gestures
+page/month/             month canvas, header, gestures
 page/events/            month events list
 utils/khmer/            calendar, events, formatting, layout, manifest
 scripts/build-assets.py pre-renders the Khmer PNGs and the icon
 scripts/vocabulary.json every Khmer string and event name
 scripts/fonts/          Suwannaphum Regular and Bold
-assets/default.s/khmer/ 139 pre-rendered Khmer PNGs
+assets/default.s/khmer/ 69 pre-rendered Khmer PNGs
 assets/default.s/icon.png generated app icon
 public/logo.svg         app icon, used by this README
 tests/lunar.test.mjs    calendar and event tests
-mock/ui-mock.html       confirmed v0.2 UI mock
+mock/ui-mock.html       v0.2 UI mock, before the full-height grid
 ```
 
 ## Compatibility and limits
 
 - Target: Amazfit Bip 6, API_LEVEL 3.0 minimum. Other 390-wide Zepp OS devices are untested.
-- No simulator or physical watch test has been run yet. Gestures, the status bar, the safe area, and cell-label legibility are unverified.
+- No simulator or physical watch test has been run yet. Gestures, rounded-corner clipping, and cell-label legibility are unverified.
 - Khmer text is an image, so it does not scale with system text size and is not exposed to a screen reader.
 - The fixed observance rules, especially the start of Buddhist Lent in leap-month years, need an authoritative check.
-- The month page builds about 120 widgets; page build time is not profiled.
+- The month page draws on one CANVAS widget, about 71 draw operations per month; frame time is not profiled.
 - `appId` 20001 and `vender` `zepp` are placeholders for local builds. Replace them before publishing.
-- The pruned package is about 1.2 MB.
+- The pruned package is about 1.1 MB.
 
 ## Status
 

@@ -1,0 +1,33 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20001,
+    "appName": "Khmer Calendar",
+    "appType": "app",
+    "version": { "code": 1, "name": "0.1.0" },
+    "icon": "icon.png",
+    "vender": "zepp",
+    "description": "Khmer lunar calendar with public holidays and fixed observances."
+  },
+  "runtime": {
+    "apiVersion": { "minVersion": "3.0", "compatible": "3.0", "target": "3.0" }
+  },
+  "permissions": [],
+  "targets": {
+    "default": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/month/index.page",
+            "page/events/index.page"
+          ]
+        }
+      },
+      "platforms": [{ "st": "s", "dw": 390 }],
+      "designWidth": 390
+    }
+  },
+  "i18n": { "en-US": { "appName": "Khmer Calendar" } },
+  "defaultLanguage": "en-US",
+  "debug": false
+}
